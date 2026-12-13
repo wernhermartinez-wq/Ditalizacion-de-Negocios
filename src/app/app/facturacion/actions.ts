@@ -9,6 +9,7 @@ import {
   createIntegrationIdentifier,
   getAppUrl,
   getStripe,
+  getSetupPriceId,
   getStripeConfig,
 } from "@/lib/stripe/server";
 
@@ -38,7 +39,8 @@ export async function startStripeCheckout() {
 
   try {
     const stripe = getStripe();
-    const { priceId, setupPriceId } = getStripeConfig();
+    const { priceId, allowTrialing } = getStripeConfig();
+    const setupPriceId = getSetupPriceId();
 
     // Evita un segundo cobro si ya hay una suscripción viva que el webhook aún no reflejó.
     if (current?.stripe_customer_id) {
@@ -58,6 +60,11 @@ export async function startStripeCheckout() {
     // El alta inicial se cobra una sola vez: solo en la primera suscripción de la organización.
     const chargeSetup = Boolean(setupPriceId) && !current?.stripe_customer_id;
     // Con alta, el primer día se cobra solo el alta y el abono empieza el día 15 del mes siguiente.
+    // Con alta, el periodo hasta el primer abono es "trialing": sin esta opción el cliente
+    // pagaría el alta y no tendría acceso hasta el día 15. Mejor no cobrar que cobrar sin acceso.
+    if (chargeSetup && !allowTrialing) {
+      throw new Error("El alta inicial requiere STRIPE_TRIAL_ACCOMPANIMENT_ENABLED=true.");
+    }
     const anchor = chargeSetup ? getFirstChargeAfterSetupAnchor() : getNextBillingAnchor();
     const metadata = {
       supabase_user_id: userId,

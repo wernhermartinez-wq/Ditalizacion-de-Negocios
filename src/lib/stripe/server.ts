@@ -38,11 +38,7 @@ export function getStripeConfig() {
     if (priceId !== STRIPE_PRODUCTION_PRICE_ID) {
       throw new Error("El Price ID productivo no coincide con el plan Nexaro aprobado.");
     }
-    const setupPriceId = required("STRIPE_PRODUCTION_SETUP_PRICE_ID");
-    if (setupPriceId !== STRIPE_PRODUCTION_SETUP_PRICE_ID) {
-      throw new Error("El Price ID productivo del alta inicial no coincide con el aprobado.");
-    }
-    return { apiKey, priceId, setupPriceId, environment, allowTrialing };
+    return { apiKey, priceId, environment, allowTrialing };
   }
 
   const priceId = required("STRIPE_TEST_PRICE_ID");
@@ -50,14 +46,25 @@ export function getStripeConfig() {
   if (priceId === STRIPE_PRODUCTION_PRICE_ID) throw new Error("El Price ID live no se admite en test.");
   if (!priceId.startsWith("price_")) throw new Error("STRIPE_TEST_PRICE_ID no es válido.");
 
-  // En test el alta es opcional: sin ella Checkout se comporta como antes.
+  return { apiKey, priceId, environment, allowTrialing };
+}
+
+// Price ID del alta inicial. Solo lo necesita el Checkout; los webhooks no dependen de él.
+// En producción es obligatorio y debe ser el aprobado; en test es opcional.
+export function getSetupPriceId() {
+  if (getStripeEnvironment() === "production") {
+    const setupPriceId = required("STRIPE_PRODUCTION_SETUP_PRICE_ID");
+    if (setupPriceId !== STRIPE_PRODUCTION_SETUP_PRICE_ID) {
+      throw new Error("El Price ID productivo del alta inicial no coincide con el aprobado.");
+    }
+    return setupPriceId;
+  }
   const setupPriceId = process.env.STRIPE_TEST_SETUP_PRICE_ID?.trim() || null;
   if (setupPriceId) {
     if (!setupPriceId.startsWith("price_")) throw new Error("STRIPE_TEST_SETUP_PRICE_ID no es válido.");
     if (setupPriceId === STRIPE_PRODUCTION_SETUP_PRICE_ID) throw new Error("El Price ID live no se admite en test.");
   }
-
-  return { apiKey, priceId, setupPriceId, environment, allowTrialing };
+  return setupPriceId;
 }
 
 // Indica si el alta inicial está configurada en este entorno (sin exigir el resto de la configuración).
