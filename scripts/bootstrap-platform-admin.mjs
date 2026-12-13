@@ -42,7 +42,7 @@ let organizationId = existingOrganization?.id;
 if (!organizationId) {
   const { data: organization, error } = await supabase
     .from("organizations")
-    .insert({ name: "Nexaro", created_by: owner.id })
+    .insert({ name: "Nexaro", created_by: owner.id, is_internal: true })
     .select("id")
     .single();
   if (error) throw error;

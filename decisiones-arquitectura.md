@@ -23,20 +23,22 @@ Cada decisión tiene: contexto (por qué surgió), la decisión en sí, lo que i
 
 ---
 
-## 2. Nexaro como organización
+## 2. Nexaro como organización interna (no es un cliente)
 
-**Estado:** Implementado.
+**Estado:** Implementado (revisa la decisión original de dogfooding).
 
-**Contexto:** actualmente Nexaro (la empresa que opera la plataforma) no existe como fila en `organizations`; solo existe el concepto de "administrador de plataforma" vía la tabla `platform_admins`, poblada con el email de `wernher.martinez@gmail.com` hardcodeado en una migración SQL versionada en git.
+**Historia:** al inicio, Nexaro se creó como una organización normal, igual que un cliente, para usar la plataforma con el propio negocio (dogfooding) y tener un usuario con el que entrar. Esa decisión es anterior a la facturación. Al aparecer el cobro, la organización de la consultora heredó la pantalla de pago y se mostraba en la lista de empresas, algo sin sentido: la consultora es quien factura, no se factura a sí misma.
 
-**Decisión:** Nexaro es una **organización normal** dentro del mismo modelo de datos que cualquier empresa cliente. Se diagnostica con el mismo cuestionario DMAT, tiene su propia hoja de ruta, su inventario de herramientas y su seguimiento de tareas — exactamente igual que cualquier cliente (dogfooding). El usuario `wernher.martinez` es el dueño/responsable de esa organización, igual que cualquier "Cliente propietario".
+**Decisión (2026-12-13):** la organización de Nexaro es **interna**: se marca con `organizations.is_internal = true` y deja de comportarse como una empresa cliente.
+- No aparece en el panel `/admin` (ni en la lista de empresas ni en los contadores): sería "verse en el espejo".
+- Su usuario no entra al espacio de cliente: `/app` redirige a `/admin`. Por tanto no ve Facturación ni el plan de fases.
+- No se factura ni se le ofrece pago alguno.
+- Se **oculta, no se borra**: conserva su fila y la membresía del usuario, y la acción es reversible (`is_internal = false`). No se conservan datos de dogfooding (diagnóstico, hoja de ruta propia): no se usan.
+- La vista útil de la consultora es el panel global de administración, con los clientes reales y su hoja de ruta.
 
 **Implicaciones:**
-- Crear (via seed/migración, no hardcodeada con datos personales si es evitable) una fila en `organizations` para Nexaro.
-- El flujo de diagnóstico, resultado, hoja de ruta, herramientas y tareas debe funcionar para esa organización sin ninguna rama de código especial — es una organización como cualquier otra.
-- No otorga por sí sola ningún permiso especial sobre otras organizaciones (ver punto 3).
-
-**Implementado:** Nexaro existe como organización normal. El alta reproducible se realiza con `npm run bootstrap:admin`, tomando `PLATFORM_ADMIN_EMAIL` del entorno y sin incluir datos personales en migraciones.
+- Una empresa cliente nunca debe marcarse como interna. La migración solo marca "Nexaro" si sus miembros son administradores de plataforma, y `npm run bootstrap:admin` la crea ya marcada.
+- Pendiente (no incluido): mostrar en `/admin` el estado de facturación de cada cliente. Hoy solo existe en `stripe_subscriptions` y cada cliente lo ve en su propia pantalla.
 
 ---
 
@@ -63,7 +65,7 @@ Cada decisión tiene: contexto (por qué surgió), la decisión en sí, lo que i
 **Contexto:** con Nexaro como organización normal y el admin como rol de usuario aparte, había que definir si el acceso a la plataforma debía diferenciarse por tipo de usuario (login distinto, subdominios, sesiones separadas) o no.
 
 **Decisión:** **un único formulario de login** (Supabase Auth, email/contraseña) para todos los usuarios, sean dueños de una empresa cliente, el usuario de Nexaro, o ambos a la vez. Después de autenticarse, la navegación se separa por rol:
-- Todo usuario autenticado accede a `/app`, donde ve y gestiona su propia organización (incluida Nexaro, si es su caso).
+- Todo usuario autenticado accede a `/app`, donde ve y gestiona su propia organización. El administrador cuya organización es interna (Nexaro) es redirigido a `/admin` (ver punto 2).
 - Si además tiene el flag de administrador de plataforma, se habilita el acceso a `/admin`, con la vista global de todas las empresas.
 
 **Implicaciones:**

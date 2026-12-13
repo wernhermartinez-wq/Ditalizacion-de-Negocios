@@ -1472,6 +1472,7 @@ export type Database = {
           country: string
           created_at: string
           created_by: string
+          is_internal: boolean
           employee_count: number | null
           id: string
           legal_name: string | null
@@ -1486,6 +1487,7 @@ export type Database = {
           country?: string
           created_at?: string
           created_by: string
+          is_internal?: boolean
           employee_count?: number | null
           id?: string
           legal_name?: string | null
@@ -1500,6 +1502,7 @@ export type Database = {
           country?: string
           created_at?: string
           created_by?: string
+          is_internal?: boolean
           employee_count?: number | null
           id?: string
           legal_name?: string | null
