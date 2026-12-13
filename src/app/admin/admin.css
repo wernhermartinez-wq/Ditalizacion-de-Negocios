@@ -299,3 +299,17 @@
 .admin-company-row .billing-warn { color: #a8650a; }
 .admin-company-row .billing-bad { color: #b3261e; }
 .admin-company-row .billing-none { color: var(--ink-600); }
+
+.admin-billing-panel { margin-bottom: 1rem; }
+.admin-billing-panel dl { margin: 0; padding: 0.4rem 1rem; }
+.admin-billing-panel dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid #eee3d3; font-size: 0.68rem; }
+.admin-billing-panel dl > div:first-child { border-top: 0; }
+.admin-billing-panel dt { color: var(--ink-600); }
+.admin-billing-panel dd { margin: 0; font-weight: 700; text-align: right; }
+.admin-billing-panel > p { margin: 0; padding: 0 1rem 1rem; color: var(--ink-600); font-size: 0.68rem; }
+.admin-billing-panel > a { margin: 0 1rem 1rem; display: inline-flex; gap: 0.4rem; align-items: center; color: var(--accent-strong); font-size: 0.65rem; font-weight: 700; }
+.admin-billing-panel > a svg { transform: rotate(180deg); }
+.admin-billing-panel .billing-ok { color: #0f7a5a; }
+.admin-billing-panel .billing-warn { color: #a8650a; }
+.admin-billing-panel .billing-bad { color: #b3261e; }
+.admin-billing-panel .billing-none { color: var(--ink-600); }

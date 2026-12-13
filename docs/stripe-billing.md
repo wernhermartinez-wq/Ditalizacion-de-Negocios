@@ -107,5 +107,6 @@ Desde 2026-12-13 la lista de empresas de `/admin` muestra, por cada cliente, el 
 - Los datos salen de `stripe_subscriptions`. La migración `20261213120000_allow_platform_admins_read_subscriptions.sql` añade una política de **solo lectura** para los administradores de plataforma; los clientes siguen viendo únicamente la suya.
 - Todas las fechas del panel se muestran en `Europe/Berlin`, igual que el ciclo de cobro: un cobro guardado a las 22:00 UTC del 14 es el día 15 en Berlín.
 - La organización interna de Nexaro no aparece (ver `decisiones-arquitectura.md`, punto 2).
-- Pendiente: ficha detallada por empresa (periodo de gracia, historial de eventos).
+- La ficha de cada empresa (`/admin/empresas/[id]`) incluye un panel **Facturación**: estado, acceso (con fecha límite si hay periodo de gracia), próximo cobro, renovación, pago pendiente desde cuándo y un enlace al cliente en el panel de Stripe (modo prueba o real según el entorno).
+- Pendiente: historial de eventos de cobro por empresa.
 
