@@ -13,5 +13,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!(await isPlatformAdmin(supabase, userId))) redirect("/app");
   const email = typeof data?.claims?.email === "string" ? data.claims.email : "administrador@nexaro.es";
   const organization = await getCurrentOrganization(supabase, userId);
-  return <AdminShell email={email} organizationName={organization?.name ?? null}>{children}</AdminShell>;
+  return <AdminShell email={email} organizationName={organization && !organization.is_internal ? organization.name : null}>{children}</AdminShell>;
 }

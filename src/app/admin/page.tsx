@@ -29,7 +29,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const users = usersResult.data ?? [];
   const profiles = profilesResult.data ?? [];
   const memberships = membershipsResult.data ?? [];
-  const organizations = organizationsResult.data ?? [];
+  const allOrganizations = organizationsResult.data ?? [];
+  // La consultora (organización interna) no es un cliente: no se cuenta ni se lista como empresa.
+  const organizations = allOrganizations.filter((organization) => !organization.is_internal);
   const workEntries = workResult.data ?? [];
   const restaurantTasks = (nexaroTasksResult.data ?? []).filter((task) => task.source_reference?.startsWith("restaurant:"));
   const pendingRegistrations = (registrationsResult.data ?? []).filter((registration) => registration.status === "pending");
@@ -105,12 +107,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {users.map((user) => {
             const profile = profileByUser.get(user.user_id);
             const membership = memberships.find((item) => item.user_id === user.user_id);
-            const organization = membership ? organizations.find((item) => item.id === membership.organization_id) : null;
+            const organization = membership ? allOrganizations.find((item) => item.id === membership.organization_id) : null;
             return (
               <div key={user.user_id}>
                 <span className="admin-user-state">{user.last_sign_in_at ? <CheckCircle2 size={15} /> : <CircleDashed size={15} />}</span>
                 <span><strong>{profile?.full_name ?? user.email ?? "Usuario sin nombre"}</strong><small>{user.email ?? "Sin correo"}</small></span>
-                <span><small>Empresa</small><strong>{organization?.name ?? "Sin configurar"}</strong></span>
+                <span><small>Empresa</small><strong>{organization ? (organization.is_internal ? "Nexaro (interna)" : organization.name) : "Sin configurar"}</strong></span>
                 <span><small>Último acceso</small><strong>{shortDate(user.last_sign_in_at)}</strong></span>
               </div>
             );

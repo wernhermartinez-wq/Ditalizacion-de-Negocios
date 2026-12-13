@@ -18,6 +18,9 @@ export default async function ProtectedLayout({ children }: { children: React.Re
     supabase.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle(),
   ]);
 
+  // Nexaro (la consultora) no es una empresa cliente: su espacio es el panel de administración.
+  if (adminResult.data && organization?.is_internal) redirect("/admin");
+
   return (
     <AppShell
       email={email}

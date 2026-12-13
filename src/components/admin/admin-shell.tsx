@@ -15,7 +15,7 @@ export function AdminShell({ children, email, organizationName }: { children: Re
         <div className="admin-authority"><ShieldCheck size={18} /><span><strong>Administración global</strong><small>Todas las empresas</small></span></div>
         <nav aria-label="Navegación administrativa">
           <Link href="/admin" className={pathname === "/admin" ? "active" : ""}><LayoutDashboard size={18} /> Empresas</Link>
-          <Link href="/app"><ArrowLeft size={18} /> {organizationName ? `Mi organización · ${organizationName}` : "Espacio de empresa"}</Link>
+          {organizationName && <Link href="/app"><ArrowLeft size={18} /> {`Mi organización · ${organizationName}`}</Link>}
         </nav>
         <div className="admin-sidebar-footer"><small>{email}</small><form action={logout}><button type="submit"><LogOut size={16} /> Cerrar sesión</button></form></div>
       </aside>
