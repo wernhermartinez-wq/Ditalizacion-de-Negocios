@@ -4,6 +4,7 @@ import { ArrowRight, Building2, CheckCircle2, CircleDashed, Clock3, Route, Users
 import { CreateCompanyDialog } from "@/components/admin/create-company-dialog";
 import { AuthMessage } from "@/components/auth/message";
 import { createClient } from "@/lib/supabase/server";
+import { adminBillingSummary } from "@/lib/stripe/state";
 
 export const metadata: Metadata = { title: "Control Nexaro" };
 
@@ -14,7 +15,7 @@ function shortDate(value: string | null) {
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; success?: string }> }) {
   const [supabase, messages] = await Promise.all([createClient(), searchParams]);
-  const [usersResult, profilesResult, membershipsResult, organizationsResult, workResult, registrationsResult, nexaroTasksResult] = await Promise.all([
+  const [usersResult, profilesResult, membershipsResult, organizationsResult, workResult, registrationsResult, nexaroTasksResult, subscriptionsResult] = await Promise.all([
     supabase.from("platform_users").select("*").order("registered_at", { ascending: false }),
     supabase.from("profiles").select("*"),
     supabase.from("organization_memberships").select("*"),
@@ -22,8 +23,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     supabase.from("nexaro_work_entries").select("*"),
     supabase.from("company_registrations").select("*").order("created_at", { ascending: false }),
     supabase.from("nexaro_tasks").select("organization_id,status,source_reference"),
+    supabase.from("stripe_subscriptions").select("organization_id,status,cancel_at_period_end,next_billing_at,past_due_since"),
   ]);
-  const firstError = [usersResult, profilesResult, membershipsResult, organizationsResult, workResult, registrationsResult, nexaroTasksResult].find((result) => result.error)?.error;
+  const firstError = [usersResult, profilesResult, membershipsResult, organizationsResult, workResult, registrationsResult, nexaroTasksResult, subscriptionsResult].find((result) => result.error)?.error;
   if (firstError) throw new Error("No se pudo cargar el control administrativo.");
 
   const users = usersResult.data ?? [];
@@ -33,6 +35,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // La consultora (organización interna) no es un cliente: no se cuenta ni se lista como empresa.
   const organizations = allOrganizations.filter((organization) => !organization.is_internal);
   const workEntries = workResult.data ?? [];
+  const subscriptionByOrganization = new Map((subscriptionsResult.data ?? []).map((subscription) => [subscription.organization_id, subscription]));
   const restaurantTasks = (nexaroTasksResult.data ?? []).filter((task) => task.source_reference?.startsWith("restaurant:"));
   const pendingRegistrations = (registrationsResult.data ?? []).filter((registration) => registration.status === "pending");
   const profileByUser = new Map(profiles.map((profile) => [profile.user_id, profile]));
@@ -84,6 +87,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               const companyPlanTasks = restaurantTasks.filter((task) => task.organization_id === organization.id && task.status !== "cancelled");
               const completedPlanTasks = companyPlanTasks.filter((task) => task.status === "completed").length;
               const pendingPlanTasks = companyPlanTasks.filter((task) => task.status === "pending" || task.status === "in_progress").length;
+              const billing = adminBillingSummary(subscriptionByOrganization.get(organization.id));
               const companyWork = workEntries.filter((entry) => entry.organization_id === organization.id).length;
               return (
                 <Link className="admin-company-row" href={`/admin/empresas/${organization.id}`} key={organization.id}>
@@ -93,6 +97,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <span><small>Plan Nexaro</small><strong className={companyPlanTasks.length ? "status-complete" : "status-pending"}>{companyPlanTasks.length ? `${completedPlanTasks}/${companyPlanTasks.length} comprobados` : "Por preparar"}</strong></span>
                   <span><small>Intervenciones</small><strong>{companyWork + completedPlanTasks}</strong></span>
                   <span><small>Pasos pendientes</small><strong>{pendingPlanTasks || "—"}</strong></span>
+                  <span><small>Facturación</small><strong className={`billing-${billing.tone}`}>{billing.label}</strong>{billing.nextBillingAt && <small>Próximo cobro {shortDate(billing.nextBillingAt)}</small>}</span>
                   <ArrowRight size={18} />
                 </Link>
               );
