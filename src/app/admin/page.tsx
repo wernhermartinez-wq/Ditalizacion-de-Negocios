@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Control Nexaro" };
 
 function shortDate(value: string | null) {
   if (!value) return "Nunca";
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
+  return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Berlin", day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
 }
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; success?: string }> }) {
@@ -76,7 +76,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
 
       <section className="admin-company-board">
-        <div className="admin-section-title"><div><p>Empresas</p><h2>Seguimiento operativo</h2></div><span>{organizations.length} espacios</span></div>
+        <div className="admin-section-title"><div><p>Empresas</p><h2>Seguimiento operativo</h2></div><span>{organizations.length} {organizations.length === 1 ? "espacio" : "espacios"}</span></div>
         {organizations.length ? (
           <div className="admin-company-list">
             {organizations.map((organization) => {
