@@ -67,7 +67,7 @@ Copiar el `whsec_...` que devuelve el comando. Crear además una configuración 
 
 ## Alta inicial (Nexaro Arranque)
 
-La primera suscripción de una organización añade en el mismo Checkout un cargo único de 199 EUR sin IVA (`STRIPE_PRODUCTION_SETUP_PRICE_ID`; en test, `STRIPE_TEST_SETUP_PRICE_ID`, opcional). Es una sola suscripción: el primer día se cobra solo el alta y el abono de 95 EUR empieza el siguiente día 15. Si la alta se hace un día 15, el abono empieza el 15 del mes siguiente. Quien ya tuvo suscripción no paga el alta de nuevo.
+La primera suscripción de una organización añade en el mismo Checkout un cargo único de 199 EUR sin IVA (`STRIPE_PRODUCTION_SETUP_PRICE_ID`; en test, `STRIPE_TEST_SETUP_PRICE_ID`, opcional). Es una sola suscripción: el primer día se cobra solo el alta y el abono de 95 EUR empieza siempre el día 15 del mes siguiente, sea cual sea el día del alta. Quien ya tuvo suscripción no paga el alta de nuevo.
 
 ## Lista de validación previa a producción
 

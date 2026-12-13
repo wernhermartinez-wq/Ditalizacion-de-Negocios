@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentOrganization } from "@/lib/organizations";
 import { createClient } from "@/lib/supabase/server";
-import { getNextBillingAnchor } from "@/lib/stripe/billing-cycle";
+import { getFirstChargeAfterSetupAnchor, getNextBillingAnchor } from "@/lib/stripe/billing-cycle";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/stripe/state";
 import {
   createIntegrationIdentifier,
@@ -57,8 +57,8 @@ export async function startStripeCheckout() {
     const appUrl = getAppUrl();
     // El alta inicial se cobra una sola vez: solo en la primera suscripción de la organización.
     const chargeSetup = Boolean(setupPriceId) && !current?.stripe_customer_id;
-    // Con alta, el primer día se cobra solo el alta: si hoy es día 15, el abono empieza el 15 siguiente.
-    const anchor = getNextBillingAnchor(chargeSetup ? new Date(Date.now() + 36 * 60 * 60 * 1000) : new Date());
+    // Con alta, el primer día se cobra solo el alta y el abono empieza el día 15 del mes siguiente.
+    const anchor = chargeSetup ? getFirstChargeAfterSetupAnchor() : getNextBillingAnchor();
     const metadata = {
       supabase_user_id: userId,
       organization_id: organization.id,
