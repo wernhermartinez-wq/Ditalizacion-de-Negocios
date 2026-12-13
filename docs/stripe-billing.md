@@ -110,3 +110,13 @@ Desde 2026-12-13 la lista de empresas de `/admin` muestra, por cada cliente, el 
 - La ficha de cada empresa (`/admin/empresas/[id]`) incluye un panel **Facturación**: estado, acceso (con fecha límite si hay periodo de gracia), próximo cobro, renovación, pago pendiente desde cuándo y un enlace al cliente en el panel de Stripe (modo prueba o real según el entorno).
 - Pendiente: historial de eventos de cobro por empresa.
 
+## Estado de las pruebas (2026-12-13)
+
+**Probado de principio a fin** (entorno de prueba de Stripe, Supabase local): Checkout de un cliente nuevo con alta de 199 € + IVA y primer abono de 95 € programado el día 15 del mes siguiente; activación por webhooks; acceso concedido en estado `trialing`. En producción: el panel `/admin` y la ficha de empresa muestran la facturación real de Basílico.
+
+**Pendiente de probar** (decisión del dueño: no se prueba hasta tener un cliente nuevo real; lo ya hecho se da por válido):
+- Renovación real del día 15.
+- Cancelación (inmediata y al terminar el periodo).
+- Pago fallido y periodo de gracia.
+- Alta de un cliente nuevo real en producción (cobro de 199 € reales).
+
