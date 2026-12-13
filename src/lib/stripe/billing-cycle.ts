@@ -63,3 +63,16 @@ export function getNextBillingAnchor(now = new Date()): BillingAnchor {
 
   return { chargeImmediately: false, unix };
 }
+
+// Con alta inicial: el primer abono es siempre el día 15 del mes natural siguiente (Berlín),
+// entre el día 1 y el 31. Hasta entonces solo se cobra el alta.
+export function getFirstChargeAfterSetupAnchor(now = new Date()): BillingAnchor {
+  const current = localDate(now);
+  const normalized = new Date(Date.UTC(current.year, current.month, 15));
+  const unix = berlinMidnightUnix(
+    normalized.getUTCFullYear(),
+    normalized.getUTCMonth() + 1,
+    normalized.getUTCDate(),
+  );
+  return { chargeImmediately: false, unix };
+}

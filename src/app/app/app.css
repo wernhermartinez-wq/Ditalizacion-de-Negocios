@@ -798,6 +798,8 @@
 .billing-plan-card, .billing-status-card { min-height: 30rem; padding: 1.35rem; }
 .billing-plan-card { display: flex; flex-direction: column; color: white; background: var(--ink-950); }
 .billing-plan-card header { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.billing-after-setup { margin: .35rem 0 0; color: rgba(255,255,255,.78); font-size: .95rem; }
+.billing-after-setup strong { color: white; }
 .billing-plan-card header > span { color: #a9bdbf; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .billing-plan-card header > strong { font: 650 2.35rem var(--font-display); }
 .billing-plan-card header small { margin-left: .2rem; color: #a9bdbf; font: 600 .65rem var(--font-data); }

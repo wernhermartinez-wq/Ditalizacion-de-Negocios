@@ -3,12 +3,13 @@
 import { redirect } from "next/navigation";
 import { getCurrentOrganization } from "@/lib/organizations";
 import { createClient } from "@/lib/supabase/server";
-import { getNextBillingAnchor } from "@/lib/stripe/billing-cycle";
+import { getFirstChargeAfterSetupAnchor, getNextBillingAnchor } from "@/lib/stripe/billing-cycle";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/stripe/state";
 import {
   createIntegrationIdentifier,
   getAppUrl,
   getStripe,
+  getSetupPriceId,
   getStripeConfig,
 } from "@/lib/stripe/server";
 
@@ -38,7 +39,8 @@ export async function startStripeCheckout() {
 
   try {
     const stripe = getStripe();
-    const { priceId } = getStripeConfig();
+    const { priceId, allowTrialing } = getStripeConfig();
+    const setupPriceId = getSetupPriceId();
 
     // Evita un segundo cobro si ya hay una suscripción viva que el webhook aún no reflejó.
     if (current?.stripe_customer_id) {
@@ -55,7 +57,15 @@ export async function startStripeCheckout() {
       if (live) redirect("/app/facturacion?error=Ya+tienes+una+suscripción+en+curso.+Espera+unos+segundos+y+actualiza");
     }
     const appUrl = getAppUrl();
-    const anchor = getNextBillingAnchor();
+    // El alta inicial se cobra una sola vez: solo en la primera suscripción de la organización.
+    const chargeSetup = Boolean(setupPriceId) && !current?.stripe_customer_id;
+    // Con alta, el primer día se cobra solo el alta y el abono empieza el día 15 del mes siguiente.
+    // Con alta, el periodo hasta el primer abono es "trialing": sin esta opción el cliente
+    // pagaría el alta y no tendría acceso hasta el día 15. Mejor no cobrar que cobrar sin acceso.
+    if (chargeSetup && !allowTrialing) {
+      throw new Error("El alta inicial requiere STRIPE_TRIAL_ACCOMPANIMENT_ENABLED=true.");
+    }
+    const anchor = chargeSetup ? getFirstChargeAfterSetupAnchor() : getNextBillingAnchor();
     const metadata = {
       supabase_user_id: userId,
       organization_id: organization.id,
@@ -66,17 +76,24 @@ export async function startStripeCheckout() {
       mode: "subscription",
       managed_payments: { enabled: true },
       integration_identifier: createIntegrationIdentifier(),
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [
+        { price: priceId, quantity: 1 },
+        ...(chargeSetup && setupPriceId ? [{ price: setupPriceId, quantity: 1 }] : []),
+      ],
       payment_method_collection: "always",
       client_reference_id: userId,
       customer: current?.stripe_customer_id,
       customer_email: current?.stripe_customer_id ? undefined : email,
       metadata,
-      subscription_data: {
-        ...(anchor.unix ? { billing_cycle_anchor: anchor.unix } : {}),
-        proration_behavior: "none",
-        metadata,
-      },
+      // Stripe no admite proration_behavior "none" con un cargo único. Con alta, el periodo
+      // hasta el día 15 del mes siguiente va como prueba incluida: hoy solo se cobra el alta.
+      subscription_data: chargeSetup && anchor.unix
+        ? { trial_end: anchor.unix, metadata }
+        : {
+            ...(anchor.unix ? { billing_cycle_anchor: anchor.unix } : {}),
+            proration_behavior: "none",
+            metadata,
+          },
       success_url: `${appUrl}/app/facturacion/exito?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/app/facturacion/cancelado`,
     });
@@ -85,7 +102,7 @@ export async function startStripeCheckout() {
     redirect(session.url);
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
-    console.error("No se pudo crear Checkout", error);
+    console.error("No se pudo crear Checkout:", error instanceof Error ? error.message : "error desconocido");
     redirect("/app/facturacion?error=No+se+pudo+iniciar+el+pago.+Inténtalo+de+nuevo");
   }
 }

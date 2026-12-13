@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNextBillingAnchor } from "./billing-cycle";
+import { getFirstChargeAfterSetupAnchor, getNextBillingAnchor } from "./billing-cycle";
 
 describe("getNextBillingAnchor", () => {
   it("ancla al día 15 del mismo mes antes del corte de invierno", () => {
@@ -25,5 +25,19 @@ describe("getNextBillingAnchor", () => {
       chargeImmediately: true,
       unix: null,
     });
+  });
+});
+
+describe("getFirstChargeAfterSetupAnchor", () => {
+  it("fija el día 15 del mes siguiente tanto el día 1 como el 14, el 15 o el 30", () => {
+    const expected = Date.parse("2026-01-14T23:00:00Z") / 1000;
+    for (const day of ["2025-12-01", "2025-12-14", "2025-12-15", "2025-12-20"]) {
+      expect(getFirstChargeAfterSetupAnchor(new Date(`${day}T12:00:00Z`)).unix).toBe(expected);
+    }
+  });
+
+  it("cruza el cambio de año y respeta horario de verano", () => {
+    expect(getFirstChargeAfterSetupAnchor(new Date("2026-12-31T12:00:00Z")).unix).toBe(Date.parse("2027-01-14T23:00:00Z") / 1000);
+    expect(getFirstChargeAfterSetupAnchor(new Date("2026-03-10T12:00:00Z")).unix).toBe(Date.parse("2026-04-14T22:00:00Z") / 1000);
   });
 });

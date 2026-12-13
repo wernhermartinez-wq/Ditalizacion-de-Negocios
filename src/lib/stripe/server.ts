@@ -5,6 +5,8 @@ import Stripe from "stripe";
 
 export const STRIPE_API_VERSION = "2026-07-29.dahlia" as const;
 export const STRIPE_PRODUCTION_PRICE_ID = "price_1UBVm4IqsrQ2sW9YgMZpvgp3";
+// Nexaro Arranque: alta inicial de 199 EUR (sin IVA), pago único dentro de la misma suscripción.
+export const STRIPE_PRODUCTION_SETUP_PRICE_ID = "price_1Um7iQIqsrQ2sW9Yob05lNGX";
 
 let stripeClient: Stripe | undefined;
 
@@ -45,6 +47,30 @@ export function getStripeConfig() {
   if (!priceId.startsWith("price_")) throw new Error("STRIPE_TEST_PRICE_ID no es válido.");
 
   return { apiKey, priceId, environment, allowTrialing };
+}
+
+// Price ID del alta inicial. Solo lo necesita el Checkout; los webhooks no dependen de él.
+// En producción es obligatorio y debe ser el aprobado; en test es opcional.
+export function getSetupPriceId() {
+  if (getStripeEnvironment() === "production") {
+    const setupPriceId = required("STRIPE_PRODUCTION_SETUP_PRICE_ID");
+    if (setupPriceId !== STRIPE_PRODUCTION_SETUP_PRICE_ID) {
+      throw new Error("El Price ID productivo del alta inicial no coincide con el aprobado.");
+    }
+    return setupPriceId;
+  }
+  const setupPriceId = process.env.STRIPE_TEST_SETUP_PRICE_ID?.trim() || null;
+  if (setupPriceId) {
+    if (!setupPriceId.startsWith("price_")) throw new Error("STRIPE_TEST_SETUP_PRICE_ID no es válido.");
+    if (setupPriceId === STRIPE_PRODUCTION_SETUP_PRICE_ID) throw new Error("El Price ID live no se admite en test.");
+  }
+  return setupPriceId;
+}
+
+// Indica si el alta inicial está configurada en este entorno (sin exigir el resto de la configuración).
+export function isSetupFeeConfigured() {
+  const name = getStripeEnvironment() === "production" ? "STRIPE_PRODUCTION_SETUP_PRICE_ID" : "STRIPE_TEST_SETUP_PRICE_ID";
+  return Boolean(process.env[name]?.trim());
 }
 
 export function getStripe() {
