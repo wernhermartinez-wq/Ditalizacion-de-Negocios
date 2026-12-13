@@ -123,3 +123,20 @@ const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
 export function subscriptionStatusLabel(status: string) {
   return SUBSCRIPTION_STATUS_LABELS[status] ?? status.replaceAll("_", " ");
 }
+
+export type AdminBillingTone = "ok" | "warn" | "bad" | "none";
+
+// Resumen de facturación para el panel de administración (solo lectura).
+export function adminBillingSummary(
+  subscription: { status: string; cancel_at_period_end: boolean; next_billing_at: string | null; past_due_since?: string | null } | null | undefined,
+): { label: string; tone: AdminBillingTone; nextBillingAt: string | null } {
+  if (!subscription) return { label: "Sin suscripción", tone: "none", nextBillingAt: null };
+  const { status, cancel_at_period_end: cancelling, next_billing_at: nextBillingAt } = subscription;
+  if (status === "past_due") return { label: "Pago pendiente", tone: "bad", nextBillingAt };
+  if (status === "unpaid" || status === "incomplete_expired") return { label: subscriptionStatusLabel(status), tone: "bad", nextBillingAt };
+  if (status === "canceled") return { label: "Cancelada", tone: "none", nextBillingAt: null };
+  if (cancelling && (status === "active" || status === "trialing")) return { label: "Cancela al terminar el periodo", tone: "warn", nextBillingAt };
+  if (status === "trialing") return { label: "Periodo incluido", tone: "warn", nextBillingAt };
+  if (status === "active") return { label: "Activa", tone: "ok", nextBillingAt };
+  return { label: subscriptionStatusLabel(status), tone: "warn", nextBillingAt };
+}

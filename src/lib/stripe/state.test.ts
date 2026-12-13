@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminBillingSummary,
   subscriptionStatusLabel,
   gracePeriodEnd,
   hasBillingAccess,
@@ -101,3 +102,14 @@ describe("subscriptionStatusLabel", () => {
   });
 });
 
+describe("adminBillingSummary", () => {
+  const base = { status: "active", cancel_at_period_end: false, next_billing_at: "2027-01-15T00:00:00Z" };
+  it("resume los estados para el panel de administración", () => {
+    expect(adminBillingSummary(null)).toMatchObject({ label: "Sin suscripción", tone: "none" });
+    expect(adminBillingSummary(base)).toMatchObject({ label: "Activa", tone: "ok" });
+    expect(adminBillingSummary({ ...base, status: "trialing" })).toMatchObject({ label: "Periodo incluido", tone: "warn" });
+    expect(adminBillingSummary({ ...base, status: "past_due" })).toMatchObject({ label: "Pago pendiente", tone: "bad" });
+    expect(adminBillingSummary({ ...base, cancel_at_period_end: true })).toMatchObject({ tone: "warn" });
+    expect(adminBillingSummary({ ...base, status: "canceled" })).toMatchObject({ label: "Cancelada", nextBillingAt: null });
+  });
+});

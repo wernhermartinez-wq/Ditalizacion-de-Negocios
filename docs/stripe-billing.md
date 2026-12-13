@@ -98,3 +98,13 @@ STRIPE_BILLING_ENFORCEMENT_ENABLED=true
 ```
 
 El endpoint live debe apuntar a `https://empresas.nexaro-ia.com/api/stripe/webhooks`. Nunca se deben reutilizar la clave ni el secreto del webhook de test.
+
+## Facturación en el panel de administración (`/admin`)
+
+Desde 2026-12-13 la lista de empresas de `/admin` muestra, por cada cliente, el estado de su suscripción y la fecha del próximo cobro. Es **solo lectura**: no hay botones de Stripe ni datos de tarjeta.
+
+- Estados mostrados: Activa, Periodo incluido (trialing, hasta el primer abono del día 15), Pago pendiente, Cancela al terminar el periodo, Cancelada y Sin suscripción. La lógica está en `adminBillingSummary` (`src/lib/stripe/state.ts`).
+- Los datos salen de `stripe_subscriptions`. La migración `20261213120000_allow_platform_admins_read_subscriptions.sql` añade una política de **solo lectura** para los administradores de plataforma; los clientes siguen viendo únicamente la suya.
+- La organización interna de Nexaro no aparece (ver `decisiones-arquitectura.md`, punto 2).
+- Pendiente: ficha detallada por empresa (periodo de gracia, historial de eventos).
+
