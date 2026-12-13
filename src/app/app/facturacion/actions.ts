@@ -38,7 +38,7 @@ export async function startStripeCheckout() {
 
   try {
     const stripe = getStripe();
-    const { priceId } = getStripeConfig();
+    const { priceId, setupPriceId } = getStripeConfig();
 
     // Evita un segundo cobro si ya hay una suscripción viva que el webhook aún no reflejó.
     if (current?.stripe_customer_id) {
@@ -55,7 +55,10 @@ export async function startStripeCheckout() {
       if (live) redirect("/app/facturacion?error=Ya+tienes+una+suscripción+en+curso.+Espera+unos+segundos+y+actualiza");
     }
     const appUrl = getAppUrl();
-    const anchor = getNextBillingAnchor();
+    // El alta inicial se cobra una sola vez: solo en la primera suscripción de la organización.
+    const chargeSetup = Boolean(setupPriceId) && !current?.stripe_customer_id;
+    // Con alta, el primer día se cobra solo el alta: si hoy es día 15, el abono empieza el 15 siguiente.
+    const anchor = getNextBillingAnchor(chargeSetup ? new Date(Date.now() + 36 * 60 * 60 * 1000) : new Date());
     const metadata = {
       supabase_user_id: userId,
       organization_id: organization.id,
@@ -66,7 +69,10 @@ export async function startStripeCheckout() {
       mode: "subscription",
       managed_payments: { enabled: true },
       integration_identifier: createIntegrationIdentifier(),
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [
+        { price: priceId, quantity: 1 },
+        ...(chargeSetup && setupPriceId ? [{ price: setupPriceId, quantity: 1 }] : []),
+      ],
       payment_method_collection: "always",
       client_reference_id: userId,
       customer: current?.stripe_customer_id,

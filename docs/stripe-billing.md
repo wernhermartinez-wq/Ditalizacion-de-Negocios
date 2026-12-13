@@ -65,6 +65,10 @@ stripe listen --forward-to localhost:3000/api/stripe/webhooks
 
 Copiar el `whsec_...` que devuelve el comando. Crear además una configuración de Customer Portal en el Dashboard de test con cancelación habilitada.
 
+## Alta inicial (Nexaro Arranque)
+
+La primera suscripción de una organización añade en el mismo Checkout un cargo único de 199 EUR sin IVA (`STRIPE_PRODUCTION_SETUP_PRICE_ID`; en test, `STRIPE_TEST_SETUP_PRICE_ID`, opcional). Es una sola suscripción: el primer día se cobra solo el alta y el abono de 95 EUR empieza el siguiente día 15. Si la alta se hace un día 15, el abono empieza el 15 del mes siguiente. Quien ya tuvo suscripción no paga el alta de nuevo.
+
 ## Lista de validación previa a producción
 
 1. Aplicar la migración `20260903172414_create_stripe_subscriptions.sql` en Supabase de test.
@@ -86,6 +90,7 @@ Una vez completada la lista, configurar en el entorno Production de Vercel:
 STRIPE_ENVIRONMENT=production
 STRIPE_API_KEY=rk_live_...
 STRIPE_PRODUCTION_PRICE_ID=price_1UBVm4IqsrQ2sW9YgMZpvgp3
+STRIPE_PRODUCTION_SETUP_PRICE_ID=price_1Um7iQIqsrQ2sW9Yob05lNGX
 STRIPE_WEBHOOK_SECRET=whsec_... # secreto del endpoint live
 APP_URL=https://empresas.nexaro-ia.com
 STRIPE_PRODUCTION_ENABLED=true
