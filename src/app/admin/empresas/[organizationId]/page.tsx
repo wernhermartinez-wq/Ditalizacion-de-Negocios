@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Building2, CalendarDays, CheckCircle2, Circle, CircleDot, ClipboardList, Fingerprint, Globe2, KeyRound, Mail, RotateCcw, ScanSearch, UserRound } from "lucide-react";
+import { ArrowLeft, Building2, CalendarDays, CheckCircle2, Circle, CircleDot, ClipboardList, CreditCard, Fingerprint, Globe2, KeyRound, Mail, RotateCcw, ScanSearch, UserRound } from "lucide-react";
 import { AuthMessage } from "@/components/auth/message";
 import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { RoadmapSelectionForm } from "@/components/admin/roadmap-selection-form";
 import { isRestaurantRoadmapTask, mergeRestaurantRoadmapTasks, restaurantRoadmapStages, restaurantStatusLabels } from "@/lib/restaurant-roadmap";
 import { createClient } from "@/lib/supabase/server";
+import { getStripeEnvironment } from "@/lib/stripe/server";
+import { adminBillingSummary, gracePeriodEnd, isInGracePeriod, parseGraceDays } from "@/lib/stripe/state";
 import { workCategories, workCategoryLabel } from "@/lib/work";
 import { addWorkEntry, assignRestaurantRoadmapSteps, completeNexaroTask, reopenNexaroTask, resetMemberPassword, updateRestaurantRoadmapStep, updateWorkEntry } from "./actions";
 
@@ -19,7 +21,7 @@ type PageProps = {
 };
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
+  return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Berlin", day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
 }
 
 export default async function AdminCompanyPage({ params, searchParams }: PageProps) {
@@ -28,14 +30,15 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
   const { data: organization, error: organizationError } = await supabase.from("organizations").select("*").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
-  const [membershipsResult, usersResult, profilesResult, workResult, nexaroTasksResult] = await Promise.all([
+  const [membershipsResult, usersResult, profilesResult, workResult, nexaroTasksResult, subscriptionResult] = await Promise.all([
     supabase.from("organization_memberships").select("*").eq("organization_id", organizationId),
     supabase.from("platform_users").select("*"),
     supabase.from("profiles").select("*"),
     supabase.from("nexaro_work_entries").select("*").eq("organization_id", organizationId).order("completed_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("nexaro_tasks").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
+    supabase.from("stripe_subscriptions").select("*").eq("organization_id", organizationId).maybeSingle(),
   ]);
-  if ([membershipsResult, usersResult, profilesResult, workResult, nexaroTasksResult].some((result) => result.error)) {
+  if ([membershipsResult, usersResult, profilesResult, workResult, nexaroTasksResult, subscriptionResult].some((result) => result.error)) {
     throw new Error("No se pudo cargar el expediente de la empresa.");
   }
   const users = usersResult.data ?? [];
@@ -53,6 +56,14 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
   const operationalTasks = nexaroTasks.filter((task) => !isRestaurantRoadmapTask(task));
   const pendingNexaroTasks = operationalTasks.filter((task) => task.status !== "completed" && task.status !== "cancelled");
   const completedNexaroTasks = operationalTasks.filter((task) => task.status === "completed");
+  const subscription = subscriptionResult.data;
+  const billing = adminBillingSummary(subscription);
+  const graceDays = parseGraceDays(process.env.STRIPE_PAST_DUE_GRACE_DAYS);
+  const graceEnd = subscription ? gracePeriodEnd(subscription.past_due_since, graceDays) : null;
+  const inGrace = subscription ? isInGracePeriod(subscription.status, subscription.past_due_since, graceDays) : false;
+  const stripeCustomerUrl = subscription
+    ? `https://dashboard.stripe.com/${getStripeEnvironment() === "production" ? "" : "test/"}customers/${subscription.stripe_customer_id}`
+    : null;
   const addWorkEntryForCompany = addWorkEntry.bind(null, organization.id);
 
   return (
@@ -139,6 +150,17 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
         </div>
 
         <aside className="admin-company-secondary">
+          <section className="admin-panel admin-billing-panel">
+            <div className="admin-section-title"><div><p>Cobro</p><h2>Facturación</h2></div><CreditCard size={19} /></div>
+            <dl>
+              <div><dt>Estado</dt><dd className={`billing-${billing.tone}`}>{billing.label}</dd></div>
+              <div><dt>Acceso</dt><dd>{subscription?.access_enabled ? "Activo" : inGrace && graceEnd ? `Activo hasta el ${formatDate(graceEnd)} (pago pendiente)` : "No activo"}</dd></div>
+              <div><dt>Próximo cobro</dt><dd>{billing.nextBillingAt ? formatDate(billing.nextBillingAt) : "—"}</dd></div>
+              <div><dt>Renovación</dt><dd>{!subscription ? "—" : subscription.cancel_at_period_end ? "Se cancela al terminar el periodo" : "Automática"}</dd></div>
+              {subscription?.past_due_since && <div><dt>Pago pendiente desde</dt><dd>{formatDate(subscription.past_due_since)}{graceEnd ? ` · gracia hasta el ${formatDate(graceEnd)}` : ""}</dd></div>}
+            </dl>
+            {stripeCustomerUrl ? <a href={stripeCustomerUrl} target="_blank" rel="noreferrer">Ver cliente en Stripe <ArrowLeft size={15} /></a> : <p>Esta empresa aún no ha iniciado el pago.</p>}
+          </section>
           <section className="admin-panel admin-visibility-entry">
             <div className="admin-section-title"><div><p>Identidad comercial</p><h2>Entity Audit</h2></div><Fingerprint size={19} /></div>
             <p>Contrasta fuentes, prepara versiones y valida la identidad oficial del restaurante.</p>
