@@ -60,6 +60,12 @@ export function getStripeConfig() {
   return { apiKey, priceId, setupPriceId, environment, allowTrialing };
 }
 
+// Indica si el alta inicial está configurada en este entorno (sin exigir el resto de la configuración).
+export function isSetupFeeConfigured() {
+  const name = getStripeEnvironment() === "production" ? "STRIPE_PRODUCTION_SETUP_PRICE_ID" : "STRIPE_TEST_SETUP_PRICE_ID";
+  return Boolean(process.env[name]?.trim());
+}
+
 export function getStripe() {
   const { apiKey } = getStripeConfig();
   stripeClient ??= new Stripe(apiKey, {

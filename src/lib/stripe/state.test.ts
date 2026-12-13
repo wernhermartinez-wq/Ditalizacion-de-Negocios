@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  subscriptionStatusLabel,
   gracePeriodEnd,
   hasBillingAccess,
   isDuplicateActiveSubscription,
@@ -91,3 +92,12 @@ describe("subscriptionGrantsAccess", () => {
     expect(isStaleInactiveReplacement("sub_nueva", true, "sub_nueva", false)).toBe(false);
   });
 });
+
+describe("subscriptionStatusLabel", () => {
+  it("traduce los estados de Stripe y conserva uno desconocido legible", () => {
+    expect(subscriptionStatusLabel("trialing")).toBe("Periodo incluido hasta el día 15");
+    expect(subscriptionStatusLabel("past_due")).toBe("Pago pendiente");
+    expect(subscriptionStatusLabel("some_new_status")).toBe("some new status");
+  });
+});
+

@@ -67,7 +67,7 @@ Copiar el `whsec_...` que devuelve el comando. Crear además una configuración 
 
 ## Alta inicial (Nexaro Arranque)
 
-La primera suscripción de una organización añade en el mismo Checkout un cargo único de 199 EUR sin IVA (`STRIPE_PRODUCTION_SETUP_PRICE_ID`; en test, `STRIPE_TEST_SETUP_PRICE_ID`, opcional). Es una sola suscripción: el primer día se cobra solo el alta y el abono de 95 EUR empieza siempre el día 15 del mes siguiente, sea cual sea el día del alta. Quien ya tuvo suscripción no paga el alta de nuevo.
+La primera suscripción de una organización añade en el mismo Checkout un cargo único de 199 EUR sin IVA (`STRIPE_PRODUCTION_SETUP_PRICE_ID`; en test, `STRIPE_TEST_SETUP_PRICE_ID`, opcional). Es una sola suscripción: el primer día se cobra solo el alta y el abono de 95 EUR empieza siempre el día 15 del mes siguiente, sea cual sea el día del alta. Técnicamente, el periodo hasta ese día 15 se concede como prueba (`trial_end`), porque Stripe no admite `proration_behavior: none` con un cargo único; por eso la suscripción queda en `trialing` y hace falta `STRIPE_TRIAL_ACCOMPANIMENT_ENABLED=true` para que dé acceso. Quien ya tuvo suscripción no paga el alta de nuevo. Los productos de Stripe deben tener código fiscal (Managed Payments lo exige), también en el entorno de prueba.
 
 ## Lista de validación previa a producción
 

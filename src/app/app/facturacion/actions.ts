@@ -78,11 +78,15 @@ export async function startStripeCheckout() {
       customer: current?.stripe_customer_id,
       customer_email: current?.stripe_customer_id ? undefined : email,
       metadata,
-      subscription_data: {
-        ...(anchor.unix ? { billing_cycle_anchor: anchor.unix } : {}),
-        proration_behavior: "none",
-        metadata,
-      },
+      // Stripe no admite proration_behavior "none" con un cargo único. Con alta, el periodo
+      // hasta el día 15 del mes siguiente va como prueba incluida: hoy solo se cobra el alta.
+      subscription_data: chargeSetup && anchor.unix
+        ? { trial_end: anchor.unix, metadata }
+        : {
+            ...(anchor.unix ? { billing_cycle_anchor: anchor.unix } : {}),
+            proration_behavior: "none",
+            metadata,
+          },
       success_url: `${appUrl}/app/facturacion/exito?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl}/app/facturacion/cancelado`,
     });
@@ -91,7 +95,7 @@ export async function startStripeCheckout() {
     redirect(session.url);
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
-    console.error("No se pudo crear Checkout", error);
+    console.error("No se pudo crear Checkout:", error instanceof Error ? error.message : "error desconocido");
     redirect("/app/facturacion?error=No+se+pudo+iniciar+el+pago.+Inténtalo+de+nuevo");
   }
 }

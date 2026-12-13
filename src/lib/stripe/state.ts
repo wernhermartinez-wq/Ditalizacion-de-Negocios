@@ -108,3 +108,18 @@ export function isStaleInactiveReplacement(
     && !incomingAccessEnabled,
   );
 }
+
+const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
+  trialing: "Periodo incluido hasta el día 15",
+  active: "Activa",
+  past_due: "Pago pendiente",
+  unpaid: "Impagada",
+  canceled: "Cancelada",
+  incomplete: "Pago sin completar",
+  incomplete_expired: "Pago caducado",
+  paused: "En pausa",
+};
+
+export function subscriptionStatusLabel(status: string) {
+  return SUBSCRIPTION_STATUS_LABELS[status] ?? status.replaceAll("_", " ");
+}
